@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getFiscal, getReception } from "./rules.ts";
+import { getBilan, getFiscal, getReception } from "./rules.ts";
 import type { CarCertificate } from "./types.ts";
 
 function certificate(overrides: Partial<CarCertificate> = {}): CarCertificate {
@@ -47,6 +47,42 @@ describe("getReception", () => {
   it("K n'est pas renseigné et les autres champs non -> RTI", () => {
     const resultat = getReception(certificate({K: null, "D.1": null}));
     expect(resultat).toBe("RTI");
+  });
+});
+
+describe("getBilan", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("K rempli -> réception null, aucun champ manquant", () => {
+    const bilan = getBilan(certificate());
+    expect(bilan.reception).toBe(null);
+    expect(bilan.explain.emptyReception).toBe(null);
+  });
+
+  it("K vide, le reste rempli -> AVDT, aucun champ manquant", () => {
+    const bilan = getBilan(certificate({ K: null }));
+    expect(bilan.reception).toBe("AVDT");
+    expect(bilan.explain.emptyReception).toBe(null);
+  });
+
+  it("K vide et D.1 vide -> RTI, D.1 signalé", () => {
+    const bilan = getBilan(certificate({ K: null, "D.1": null }));
+    expect(bilan.reception).toBe("RTI");
+    expect(bilan.explain.emptyReception).toBe("D.1");
+  });
+
+  it("sans B ni P.2 -> fiscal null", () => {
+    const bilan = getBilan(certificate({ B: null, "P.2": null }));
+    expect(bilan.fiscal).toBe(null);
+  });
+
+  it("renvoie le même fiscal que getFiscal", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-15T12:00:00Z"));
+    const c = certificate();
+    expect(getBilan(c).fiscal).toEqual(getFiscal(c));
   });
 });
 

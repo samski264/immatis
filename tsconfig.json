@@ -1,5 +1,13 @@
 {
   // Visit https://aka.ms/tsconfig to read more about this file
+
+  // La racine ne compile rien : chaque projet a son propre tsconfig.
+  "files": [],
+  "references": [
+    { "path": "./apps/api" },
+    { "path": "./packages/core" }
+  ],
+
   "compilerOptions": {
     // File Layout
     "rootDir": "src",

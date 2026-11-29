@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { flyTo } from "@/lib/routeFlight";
 import { loadResult } from "@/lib/scanResult";
 import ExportButton from "./ExportButton";
-import { conformResult } from "./conform";
+import { conformResult } from "./wording";
 import SortieCard from "@/components/SortieCard";
 import cardStyles from "@/components/css/SortieCard.module.css";
 import styles from "./page.module.css";

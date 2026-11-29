@@ -2,8 +2,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { streamSSE } from 'hono/streaming'
 import { bodyLimit } from 'hono/body-limit'
-import type { Bilan } from '@immatis/core/types'
-import { getFiscal, getReception } from '@immatis/core/rules'
+import { getBilan } from '@immatis/core/rules'
 import { ocr } from './ocr.js'
 
 const LOCAL_ORIGINS = ['http://localhost:3000']
@@ -74,7 +73,7 @@ app.post(
       const certificate = await ocr(scans)
       await stream.writeSSE({ event: 'certificate', data: JSON.stringify(certificate), id: String(id++) })
 
-      const bilan: Bilan = { reception: getReception(certificate), fiscal: getFiscal(certificate) }
+      const bilan = getBilan(certificate)
       await stream.writeSSE({ event: 'bilan', data: JSON.stringify(bilan), id: String(id++) })
     }, async (err, stream) => {
       await stream.writeSSE({ event: 'error', data: err.message, id: String(id++) })

@@ -1,14 +1,16 @@
 ---
-description: Le verdict métier vient de rules.ts. Un texte d'interface ne le réécrit pas.
+description: Le verdict est verrouillé par les tests de rules.ts. Une maquette ne le change pas.
 alwaysApply: true
 ---
 
 # Verdict métier
 
-`packages/core/rules.ts` décide du verdict. Les articles dans `apps/web/public/articles` décrivent cette même règle. Le rail, la carte de sortie, l'accueil et le tableau Rules du README la suivent.
+Le contrat est `packages/core/rules.test.ts`. `packages/core/rules.ts` ne fait que le satisfaire. Les articles, le rail, la carte de sortie, l'accueil et le tableau Rules du README le suivent.
 
 Une demande sur une carte, un texte, un rail ou une mise en page ne modifie ni `rules.ts`, ni `rules.test.ts`, ni ce tableau. « Aligner », « la même philosophie », « pour que la carte corresponde » ne sont pas une demande de changer le verdict.
 
-Si la fonction et les articles ne disent pas la même chose, arrête-toi et nomme l'écart. Ne choisis pas une source pour réécrire l'autre. Si elles disent la même chose et qu'un test dit l'inverse, le test est faux : restaure l'assertion, pas la fonction.
+On ne change le verdict que si l'utilisateur le demande explicitement, en nommant le résultat (par exemple : « K rempli doit donner AVDT »). Dans ce cas seulement, la fonction et les tests changent ensemble.
 
-Exemple : le rail liste « Réception CE » comme station à passer pour l'AVDT. `getReception` fait l'inverse, K rempli renvoie `null`. Le texte de la carte se corrige. La fonction ne se réécrit pas.
+Si une maquette, un article ou le README contredit un test qui passe, on s'arrête et on nomme l'écart. On ne choisit pas une source pour réécrire l'autre. Un test qui échoue après une édition non demandée se répare en annulant l'édition, pas en changeant l'assertion.
+
+Exemple : le rail liste « Réception CE » comme station à passer pour l'AVDT. Les tests disent l'inverse, K rempli renvoie `null`. Le texte de la carte se corrige. La fonction et les tests ne se réécrivent pas.

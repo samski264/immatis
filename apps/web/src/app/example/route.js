@@ -1,4 +1,4 @@
-import { getFiscal, getReception } from "@immatis/core/rules";
+import { getBilan } from "@immatis/core/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -40,9 +40,6 @@ export function GET() {
   return Response.json({
     scannedAt: new Date().toISOString(),
     certificate: CERTIFICATE,
-    bilan: {
-      reception: getReception(certificate),
-      fiscal: getFiscal(certificate),
-    },
+    bilan: getBilan(certificate),
   });
 }

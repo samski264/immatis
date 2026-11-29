@@ -45,7 +45,7 @@ If `B` is missing: neither VAT nor malus. Only fiscal horsepower is returned if 
 
 - `/`: hero, page upload, three animated steps, landscape strip.
 - `/result`: assessment read from `sessionStorage`, one fixed explanation per verdict
-  (`result/conform.js`), print export.
+  (`result/wording.js`), print export.
 - `/example`: synthetic certificate for testing without a document.
 - `/homologation`, `/taxes`, `/papiers`: Markdown articles from `public/articles`, rendered
   statically by silo (`[silo]/[[...rest]]`).

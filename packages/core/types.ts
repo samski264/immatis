@@ -35,10 +35,17 @@ type Fiscale = {
     chevaux: Chevaux;
 } | null
 
+type Explain = {
+    emptyReception: keyof CarCertificate | null;
+    abattementMalus: number | null;
+}
+
+
 type Bilan = {
     reception: DrealStatus;
     fiscal : Fiscale;
+    explain : Explain
 }
 
-export type { CarCertificate, DrealStatus, Bilan, Fiscale, Malus, TVA, Chevaux }
+export type { CarCertificate, DrealStatus, Bilan, Fiscale, Malus, TVA, Chevaux, Explain }
 
