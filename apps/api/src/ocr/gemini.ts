@@ -1,9 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
-import minimal_coc from "@immatis/core/json/minimal_coc.json" with {type: "json"}
-import type { CarCertificate } from "@immatis/core/types";
 import { cocSchema, conformSchema } from "@immatis/core/schema"
 import * as z from "zod";
-
+import type { Ocr, certificateScan } from "../scan.js"
 
 const client = new GoogleGenAI({});
 const prompt = `
@@ -47,23 +45,11 @@ Règles d'extraction :
 Réponds uniquement par le JSON, sans texte ni commentaire autour.
 `;
 
-type ScanMimeType = "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
-
-type certificateScan = {
-  file: string | Blob;
-  mimeType: ScanMimeType;
-};
-
 type upStream = {
   type: "image",
   uri: string,
   mime_type: string
 }
-
-// let scans: certificateScan[] = [{ file: "./src/kettentkard.jpeg", mimeType: "image/jpeg" }, { file: "./src/kettentkard2.jpeg", mimeType: "image/jpeg" }, { file: "./src/kettentkard3.jpeg", mimeType: "image/jpeg" }]
-
-
-
 
 async function uploadScans(scans: certificateScan[]): Promise<upStream[]> {
 
@@ -88,7 +74,7 @@ async function uploadScans(scans: certificateScan[]): Promise<upStream[]> {
   return scanStreamed
 }
 
-export async function ocr(scans: certificateScan[]): Promise<CarCertificate> {
+export const geminiOcr: Ocr = async (scans) => {
 
   const uploaded = await uploadScans(scans)
 

@@ -1,5 +1,8 @@
 import { serve } from '@hono/node-server'
-import app from './app.js'
+import { createApp } from './app.js'
+import { geminiOcr } from './ocr/gemini.js'
+
+const app = createApp(geminiOcr)
 
 const port = Number(process.env.PORT) || 3001
 
