@@ -45,7 +45,7 @@ If `B` is missing: neither VAT nor malus. Only fiscal horsepower is returned if 
 
 - `/`: hero, page upload, three animated steps, landscape strip.
 - `/result`: assessment read from `sessionStorage`, one fixed explanation per verdict
-  (`result/wording.js`), print export.
+  (`result/wording.ts`), print export.
 - `/example`: synthetic certificate for testing without a document.
 - `/blog`: every page, index included, is a server-rendered file under `app/blog` with its text written in the page. No slug is generated: one folder, one URL.
 

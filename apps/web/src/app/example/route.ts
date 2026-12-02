@@ -1,11 +1,17 @@
 import { getBilan } from "@immatis/core/rules";
+import type { Bilan, CarCertificate } from "@immatis/core/types";
 
 export const dynamic = "force-dynamic";
 
+function asDate(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date);
+}
+
 // Certificat synthétique, calé sur l'exemple de l'accueil. Pas de photo, pas d'identité.
-const CERTIFICATE = {
+const CERTIFICATE: CarCertificate = {
   A: "AB-123-CD",
-  B: "2021-05-14",
+  B: asDate("2021-05-14"),
   "C.1": "Exemple",
   "D.1": "VOLKSWAGEN",
   "D.2": "GOLF",
@@ -14,7 +20,7 @@ const CERTIFICATE = {
   "F.1": 1390,
   G: 1361,
   H: "4",
-  I: "2021-05-14",
+  I: asDate("2021-05-14"),
   J: "M1",
   K: "e1*2007/46*0458*11",
   "P.1": 1395,
@@ -25,21 +31,7 @@ const CERTIFICATE = {
   "V.9": null,
 };
 
-function asDate(day) {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date);
-}
-
 export function GET() {
-  const certificate = {
-    ...CERTIFICATE,
-    B: asDate(CERTIFICATE.B),
-    I: asDate(CERTIFICATE.I),
-  };
-
-  return Response.json({
-    scannedAt: new Date().toISOString(),
-    certificate: CERTIFICATE,
-    bilan: getBilan(certificate),
-  });
+  const bilan: Bilan = getBilan(CERTIFICATE);
+  return Response.json({ certificate: CERTIFICATE, bilan });
 }

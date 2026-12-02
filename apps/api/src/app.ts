@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { streamSSE } from 'hono/streaming'
 import { bodyLimit } from 'hono/body-limit'
-import { scanDocument, type certificateScan, type Ocr, type ScanMimeType } from './scan.js'
+import { scanDocument, type CertificateScans, type Ocr, type ScanMimeType } from './scan.js'
 
 const LOCAL_ORIGINS = ['http://localhost:3000']
 
@@ -58,7 +58,7 @@ export function createApp(ocr: Ocr) {
       if (!files.length) return c.text('no file :(', 400)
 
       return streamSSE(c, async (stream) => {
-        const scans: certificateScan[] = files.map((f) => ({ file: f, mimeType: f.type as ScanMimeType }))
+        const scans: CertificateScans[] = files.map((f) => ({ file: f, mimeType: f.type as ScanMimeType }))
 
         // le corps est déjà lu par parseBody : l'envoi du navigateur est fini
         await stream.writeSSE({ event: 'upload', data: 'done', id: String(id++) })

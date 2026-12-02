@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { cocSchema, conformSchema } from "@immatis/core/schema"
 import * as z from "zod";
-import type { Ocr, certificateScan } from "../scan.js"
+import type { Ocr, CertificateScans } from "../scan.js"
 
 const client = new GoogleGenAI({});
 const prompt = `
@@ -51,7 +51,7 @@ type upStream = {
   mime_type: string
 }
 
-async function uploadScans(scans: certificateScan[]): Promise<upStream[]> {
+async function uploadScans(scans: CertificateScans[]): Promise<upStream[]> {
 
   let scanStreamed: upStream[] = await Promise.all(
     scans.map(async (scan) => {

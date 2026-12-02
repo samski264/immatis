@@ -3,7 +3,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EventSourceParserStream } from "eventsource-parser/stream";
-import { abortProcessing, completeProcessing, saveResult, setScanStatus, startProcessing } from "@/components/stage/routeFlight";
+import { abortProcessing, completeProcessing, setScanStatus, startProcessing } from "@/components/stage/routeFlight";
+import { saveScan } from "@/app/result/store";
 import Dropzone from "./Dropzone";
 import { registerTools, text } from "./WebMcp";
 
@@ -130,9 +131,9 @@ export default function Scan({ inputId, formats }) {
 
   useEffect(() => () => window.clearTimeout(phaseTimer.current), []);
 
-  const finish = (payload) => {
-    settle({ payload });
-    saveResult(payload);
+  const finish = ({ certificate, bilan }) => {
+    saveScan(certificate, bilan);
+    settle({ payload: { certificate, bilan } });
     completeProcessing(router);
   };
 
@@ -197,11 +198,7 @@ export default function Scan({ inputId, formats }) {
               if (!next.certificate || !next.bilan) return;
               if (typeof next.certificate !== "object" || typeof next.bilan !== "object") return;
               sent.current = true;
-              finish({
-                scannedAt: new Date().toISOString(),
-                certificate: next.certificate,
-                bilan: next.bilan,
-              });
+              finish({ certificate: next.certificate, bilan: next.bilan });
             },
           })
         );

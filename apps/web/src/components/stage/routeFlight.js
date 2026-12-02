@@ -99,15 +99,3 @@ export function flyTo(router, path) {
     router.push(path);
   }, wait);
 }
-
-const RESULT_KEY = "immatis.result";
-
-export function saveResult(payload) {
-  sessionStorage.setItem(RESULT_KEY, JSON.stringify(payload));
-}
-
-export function loadResult() {
-  const raw = sessionStorage.getItem(RESULT_KEY);
-  if (!raw) return null;
-  return JSON.parse(raw);
-}

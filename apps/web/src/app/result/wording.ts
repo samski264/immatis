@@ -1,21 +1,56 @@
-// Certificat + bilan renvoyés par POST /scans → contenu de /result.
+// Certificat + bilan → contenu de /result.
 // Les verdicts viennent du bilan (rules.ts), les explications de bilan.explain. Le certificat ne sert qu’aux champs lus.
 
+import type { Bilan, CarCertificate, Fiscale } from "@immatis/core/types";
+import type { Reason, Sortie } from "@/components/SortieCard";
 import cheval from "@immatis/core/json/cheval.json";
 
+export type FiscalRow = {
+  poste: string;
+  field: string;
+  amount: string;
+  tone?: "muted" | "estimate";
+  rule: string;
+};
+
+export type InfoCard = { title: string; rows: [string, string][] };
+
+export type Result = {
+  verdict: { title: string; text: string };
+  cards: Sortie[];
+  fiscalContext: string;
+  rows: FiscalRow[];
+  total: { detail: string; amount: string };
+  columns: { title: string; cards: InfoCard[] }[];
+};
+
+type VoieKey = "AVDT" | "RTI" | "recue";
+type TvaKey = "sansDate" | "due" | "aucune";
+type MalusKey = "sansDate" | "exonere" | "sansMesure" | "calcule" | "co2Seul" | "masseSeule";
+
+type Entry = {
+  detail?: string;
+  verdict?: string;
+  reasons?: string[];
+  rule?: string;
+};
+
+type Context = {
+  certificate: CarCertificate;
+  bilan: Bilan;
+  fiscal: Fiscale;
+  date: string | null;
+  dateField: string;
+  mesures: string;
+  reception: VoieKey;
+  tva: TvaKey;
+  malus: MalusKey;
+};
+
 const dateFormat = new Intl.DateTimeFormat("fr-FR");
-const readDateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-const readTimeFormat = new Intl.DateTimeFormat("fr-FR", {
-  hour: "2-digit",
-  minute: "2-digit",
-});
 const numberFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 
-function euros(value) {
+function euros(value: number): string {
   const cents = Math.round(value * 100) % 100;
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",
@@ -25,27 +60,19 @@ function euros(value) {
   }).format(value);
 }
 
-function quantity(value, unit) {
-  if (value == null || value === "") return "non lu";
+function quantity(value: number | null, unit?: string): string {
+  if (value == null) return "non lu";
   const formatted = numberFormat.format(value);
   return unit ? `${formatted} ${unit}` : formatted;
 }
 
-function formatDate(value) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return dateFormat.format(date);
+function formatDate(value: Date | null): string | null {
+  if (!value || Number.isNaN(value.getTime())) return null;
+  return dateFormat.format(value);
 }
 
-function formatReadAt(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Lecture terminée.";
-  return `Lecture terminée le ${readDateFormat.format(date)} à ${readTimeFormat.format(date)}`;
-}
-
-function text(certificate, key) {
-  const value = certificate?.[key];
+function text(certificate: CarCertificate, key: keyof CarCertificate): string {
+  const value = certificate[key];
   return value == null || value === "" ? "Non lu" : String(value);
 }
 
@@ -53,7 +80,19 @@ const PRIX_CV = euros(cheval.prix_moyen);
 const RECEPTION_RULE =
   "K vide et les 15 rubriques lues (A, B, C.1, D.1, D.2, D.3, E, F.1, G, H, I, P.1, P.2, P.3, S.1) : AVDT. Une rubrique vide : RTI. J, V.7 et V.9 ne comptent pas.";
 
-const WORDING = {
+const WORDING: {
+  voie: Record<VoieKey, Required<Entry>>;
+  tva: Record<TvaKey, Required<Entry>>;
+  chevaux: {
+    calcules: { verdict: string; rule: string };
+    sansP2: { detail: string; rule: string };
+  };
+  malus: Record<MalusKey, Entry & { rule: string }>;
+  carteGrise: {
+    calculee: { rule: string };
+    sansCv: { rule: string };
+  };
+} = {
   voie: {
     AVDT: {
       detail: "Vérification des données techniques",
@@ -90,7 +129,7 @@ const WORDING = {
     sansDate: {
       detail: "Date de première immatriculation absente",
       verdict: "Sans la date de première immatriculation, la TVA ne peut pas être calculée.",
-      reasons: ["Case B vide ou illisible", "Reprenez une photo nette de la carte grise"],
+      reasons: ["Case B vide ou illisible", "Reprenez une photo nette du certificat"],
       rule: "Sans la date B, la TVA n’est pas calculée : ni due, ni nulle. Si P.2 est lu, seuls les chevaux fiscaux sortent.",
     },
   },
@@ -108,7 +147,7 @@ const WORDING = {
     sansDate: {
       detail: "Date de première immatriculation absente",
       verdict: "Sans la date de première immatriculation, le malus ne peut pas être calculé.",
-      reasons: ["Case B vide ou illisible", "Reprenez une photo nette de la carte grise"],
+      reasons: ["Case B vide ou illisible", "Reprenez une photo nette du certificat"],
       rule: "Sans la date B, le malus n’est pas calculé, même si V.7 et G sont lus.",
     },
     exonere: {
@@ -149,74 +188,68 @@ const WORDING = {
 };
 
 // rules.ts teste l’exonération avant de lire V.7 et G : malus null avec une mesure lue, c’est une exonération.
-function malusKey(certificate, fiscal) {
+function malusKey(certificate: CarCertificate, fiscal: Fiscale): MalusKey {
   if (certificate.B == null) return "sansDate";
   const co2 = certificate["V.7"] != null;
   const masse = certificate.G != null;
-  if (fiscal.malus == null) return co2 || masse ? "exonere" : "sansMesure";
+  if (fiscal?.malus == null) return co2 || masse ? "exonere" : "sansMesure";
   if (co2 && masse) return "calcule";
   return co2 ? "co2Seul" : "masseSeule";
 }
 
-function tvaKey(certificate, fiscal) {
+function tvaKey(certificate: CarCertificate, fiscal: Fiscale): TvaKey {
   if (certificate.B == null) return "sansDate";
-  return fiscal.TVA === "TVA" ? "due" : "aucune";
+  return fiscal?.TVA === "TVA" ? "due" : "aucune";
 }
 
-const TVA_VALUE = { sansDate: "Non calculée", due: "Due", aucune: "0 €" };
+const TVA_VALUE: Record<TvaKey, string> = { sansDate: "Non calculée", due: "Due", aucune: "0 €" };
 
-function malusValue({ fiscal, malus }) {
+function malusValue({ fiscal, malus }: Context): string {
   if (typeof fiscal?.malus === "number") return euros(fiscal.malus);
   return malus === "exonere" ? "Exonéré" : "Non calculé";
 }
 
-function receptionCard({ certificate, bilan, reception }) {
-  const card = { label: "Homologation", value: reception, ...WORDING.voie[reception] };
+function receptionCard({ bilan, reception }: Context): Sortie {
+  const { detail, verdict, reasons } = WORDING.voie[reception];
 
   if (reception === "recue") {
-    return { ...card, status: "Concluant", value: "Déjà reçue", field: `K · ${certificate.K}` };
+    return { label: "Homologation", status: "Concluant", tone: "ok", value: "Déjà reçue", detail, verdict, reasons };
   }
 
-  if (reception === "RTI") {
-    const missing = bilan.explain?.emptyReception;
-    return {
-      ...card,
-      status: "Attention requise",
-      warn: true,
-      reasons: [...card.reasons, `Rubrique manquante : ${missing}`],
-      field: `K absent · manque ${missing}`,
-    };
-  }
-
-  return { ...card, status: "Attention requise", warn: true, field: "K absent · 15 rubriques lues" };
-}
-
-function tvaCard({ date, dateField, tva }) {
-  const wording = WORDING.tva[tva];
   return {
-    label: "TVA",
-    status: tva === "aucune" ? "Concluant" : "Attention requise",
-    warn: tva !== "aucune",
-    value: TVA_VALUE[tva],
-    ...wording,
-    reasons: tva === "sansDate" ? wording.reasons : [`Première immatriculation (B) : ${date}`, ...wording.reasons],
-    field: dateField,
+    label: "Homologation",
+    status: "Attention requise",
+    tone: "attention",
+    value: reception,
+    detail,
+    verdict,
+    reasons: reception === "RTI" ? [...reasons, `Rubrique manquante : ${bilan.explain.emptyReception}`] : reasons,
   };
 }
 
-function chevauxCard({ certificate, fiscal }) {
+function tvaCard({ date, tva }: Context): Sortie {
+  const { detail, verdict, reasons } = WORDING.tva[tva];
+  return {
+    label: "TVA",
+    status: tva === "aucune" ? "Concluant" : "Attention requise",
+    tone: tva === "aucune" ? "ok" : "attention",
+    value: TVA_VALUE[tva],
+    detail,
+    verdict,
+    reasons: tva === "sansDate" ? reasons : [`Première immatriculation (B) : ${date}`, ...reasons],
+  };
+}
+
+function chevauxCard({ certificate, fiscal }: Context): Sortie {
   const chevaux = fiscal?.chevaux ?? null;
-  const kw = quantity(certificate["P.2"], "kW");
-  const field = `P.2 · ${kw}`;
 
   if (!chevaux) {
     return {
       label: "Chevaux fiscaux",
       status: "Incomplet",
-      warn: true,
+      tone: "attention",
       value: "—",
-      ...WORDING.chevaux.sansP2,
-      field,
+      detail: WORDING.chevaux.sansP2.detail,
     };
   }
 
@@ -225,39 +258,38 @@ function chevauxCard({ certificate, fiscal }) {
     status: "Estimé",
     tone: "estimate",
     value: `${chevaux.cv} CV`,
-    ...WORDING.chevaux.calcules,
+    verdict: WORDING.chevaux.calcules.verdict,
     reasons: [
-      `Puissance lue (case P.2) : ${kw}, soit ${chevaux.cv} CV`,
+      `Puissance lue (case P.2) : ${quantity(certificate["P.2"], "kW")}, soit ${chevaux.cv} CV`,
       { text: "Tarif moyen des régions : le prix exact dépend de la vôtre", alert: true },
     ],
-    field,
   };
 }
 
-function malusCard(context) {
-  const { certificate, bilan, date, dateField, mesures, malus } = context;
+function malusCard(context: Context): Sortie {
+  const { certificate, bilan, date, malus } = context;
   const wording = WORDING.malus[malus];
-  const decote = bilan.explain?.abattementMalus;
+  const decote = bilan.explain.abattementMalus;
   const lecture = `Première immatriculation (B) : ${date}`;
 
   const co2 = quantity(certificate["V.7"], "g/km");
   const masse = quantity(certificate.G, "kg");
-  let reasons;
+  let reasons: Reason[];
   switch (malus) {
     case "sansDate":
-      reasons = wording.reasons;
+      reasons = wording.reasons ?? [];
       break;
     case "exonere":
       reasons = [lecture];
       break;
     case "sansMesure":
-      reasons = [lecture, ...wording.reasons];
+      reasons = [lecture, ...(wording.reasons ?? [])];
       break;
     case "calcule":
       reasons = [`CO₂ : ${co2} · masse : ${masse}`];
       break;
     case "co2Seul":
-      reasons = [`CO₂ (V.7) : ${co2}`, ...wording.reasons];
+      reasons = [`CO₂ (V.7) : ${co2}`, ...(wording.reasons ?? [])];
       break;
     default:
       reasons = [`Masse (G) : ${masse}`];
@@ -268,16 +300,16 @@ function malusCard(context) {
   return {
     label: "Malus",
     status: warn ? "Attention requise" : "Concluant",
-    warn,
+    tone: warn ? "attention" : "ok",
     value: malusValue(context),
-    ...wording,
+    detail: wording.detail,
+    verdict: wording.verdict,
     reasons,
-    field: `${dateField} · ${mesures}`,
   };
 }
 
-function verdictOf(context) {
-  const { fiscal, reception, tva, malus } = context;
+function verdictOf(context: Context): Result["verdict"] {
+  const { fiscal, reception, tva } = context;
   const clauses = [
     { AVDT: "Voie AVDT", RTI: "Voie RTI", recue: "Réception déjà portée au certificat" }[reception],
   ];
@@ -286,7 +318,7 @@ function verdictOf(context) {
     clauses.push("TVA et malus non calculés");
   } else {
     clauses.push(tva === "due" ? "TVA à régler" : "pas de TVA");
-    clauses.push(fiscal.malus === 0 ? "pas de malus à régler" : `malus ${malusValue(context).toLowerCase()}`);
+    clauses.push(fiscal?.malus === 0 ? "pas de malus à régler" : `malus ${malusValue(context).toLowerCase()}`);
   }
 
   const sentence = `${clauses[0]}, ${clauses.slice(1).join(", ")}.`;
@@ -296,16 +328,17 @@ function verdictOf(context) {
 
   let title = "Dossier a priori recevable";
   if (reception === "RTI") title = "Dossier a priori incomplet";
-  else if (tva === "due" || fiscal?.malus > 0) title = "Montants à prévoir";
-  else if (tva === "sansDate" || malus === "sansMesure") title = "Instruction incomplète";
+  else if (tva === "due" || (fiscal?.malus ?? 0) > 0) title = "Montants à prévoir";
+  else if (tva === "sansDate" || context.malus === "sansMesure") title = "Instruction incomplète";
 
   return { title, text };
 }
 
-function fiscalRows(context) {
+function fiscalRows(context: Context): FiscalRow[] {
   const { certificate, fiscal, dateField, mesures, tva, malus } = context;
   const chevaux = fiscal?.chevaux ?? null;
   const malusMuted = malus === "sansDate" || malus === "sansMesure";
+  const puissance = `P.2 · ${quantity(certificate["P.2"], "kW")}`;
 
   return [
     {
@@ -325,13 +358,13 @@ function fiscalRows(context) {
     chevaux
       ? {
           poste: "Puissance fiscale",
-          field: `P.2 · ${quantity(certificate["P.2"], "kW")}`,
+          field: puissance,
           rule: WORDING.chevaux.calcules.rule,
           amount: `${chevaux.cv} CV`,
         }
       : {
           poste: "Puissance fiscale",
-          field: `P.2 · ${quantity(certificate["P.2"], "kW")}`,
+          field: puissance,
           rule: WORDING.chevaux.sansP2.rule,
           amount: "Non calculée",
           tone: "muted",
@@ -354,36 +387,35 @@ function fiscalRows(context) {
   ];
 }
 
-function totalOf(context) {
+function totalOf(context: Context): Result["total"] {
   const { fiscal, tva, malus } = context;
   const amount = fiscal?.malus;
   const prix = fiscal?.chevaux?.prix;
   const malusKnown = typeof amount === "number" || malus === "exonere";
-  const prixKnown = typeof prix === "number";
 
   const parts = [
     `Malus ${malusValue(context).toLowerCase()}`,
-    prixKnown ? `carte grise ${euros(prix)}` : "carte grise non calculée",
+    typeof prix === "number" ? `carte grise ${euros(prix)}` : "carte grise non calculée",
   ];
   if (tva === "due") parts.push("TVA due, non chiffrée");
 
   return {
     detail: parts.join(" · "),
-    amount: malusKnown && prixKnown ? euros((amount ?? 0) + prix) : "—",
+    amount: typeof prix === "number" && malusKnown ? euros((amount ?? 0) + prix) : "—",
   };
 }
 
-function puissance(certificate, fiscal) {
-  const kw = certificate?.["P.2"];
+function puissance(certificate: CarCertificate, fiscal: Fiscale): string {
+  const kw = certificate["P.2"];
   const cv = fiscal?.chevaux?.cv;
   if (kw == null && cv == null) return "Non lu";
-  const parts = [];
+  const parts: string[] = [];
   if (kw != null) parts.push(quantity(kw, "kW"));
   if (cv != null) parts.push(`${cv} CV`);
   return parts.join(" · ");
 }
 
-function extracted(certificate, fiscal) {
+function extracted(certificate: CarCertificate, fiscal: Fiscale): Result["columns"] {
   return [
     {
       title: "Données principales",
@@ -395,7 +427,7 @@ function extracted(certificate, fiscal) {
             ["Dénomination", text(certificate, "D.3")],
             ["Type", text(certificate, "D.2")],
             ["N° de série (VIN)", text(certificate, "E")],
-            ["1re mise en circulation", formatDate(certificate?.B) ?? "Non lu"],
+            ["1re mise en circulation", formatDate(certificate.B) ?? "Non lu"],
             ["Énergie", text(certificate, "P.3")],
             ["Puissance", puissance(certificate, fiscal)],
           ],
@@ -404,11 +436,11 @@ function extracted(certificate, fiscal) {
           title: "Données techniques",
           rows: [
             ["Catégorie", text(certificate, "J")],
-            ["Cylindrée", certificate?.["P.1"] == null ? "Non lu" : quantity(certificate["P.1"], "cm³")],
-            ["CO₂", certificate?.["V.7"] == null ? "Non lu" : quantity(certificate["V.7"], "g/km")],
-            ["Masse en service", certificate?.G == null ? "Non lu" : quantity(certificate.G, "kg")],
-            ["Masse max.", certificate?.["F.1"] == null ? "Non lu" : quantity(certificate["F.1"], "kg")],
-            ["Places", certificate?.["S.1"] == null ? "Non lu" : String(certificate["S.1"])],
+            ["Cylindrée", certificate["P.1"] == null ? "Non lu" : quantity(certificate["P.1"], "cm³")],
+            ["CO₂", certificate["V.7"] == null ? "Non lu" : quantity(certificate["V.7"], "g/km")],
+            ["Masse en service", certificate.G == null ? "Non lu" : quantity(certificate.G, "kg")],
+            ["Masse max.", certificate["F.1"] == null ? "Non lu" : quantity(certificate["F.1"], "kg")],
+            ["Places", text(certificate, "S.1")],
             ["Classe environnementale", text(certificate, "V.9")],
             ["Réception", text(certificate, "K")],
           ],
@@ -426,7 +458,7 @@ function extracted(certificate, fiscal) {
           title: "Le certificat",
           rows: [
             ["Immatriculation", text(certificate, "A")],
-            ["Date d’immatriculation", formatDate(certificate?.I) ?? "Non lu"],
+            ["Date d’immatriculation", formatDate(certificate.I) ?? "Non lu"],
             ["Validité", text(certificate, "H")],
           ],
         },
@@ -435,13 +467,11 @@ function extracted(certificate, fiscal) {
   ];
 }
 
-export function conformResult(payload) {
-  const certificate = payload?.certificate ?? {};
-  const bilan = payload?.bilan ?? {};
-  const fiscal = bilan.fiscal ?? null;
+export function presentScan(certificate: CarCertificate, bilan: Bilan): Result {
+  const fiscal = bilan.fiscal;
   const date = formatDate(certificate.B);
 
-  const context = {
+  const context: Context = {
     certificate,
     bilan,
     fiscal,
@@ -454,7 +484,6 @@ export function conformResult(payload) {
   };
 
   return {
-    readAt: formatReadAt(payload?.scannedAt),
     verdict: verdictOf(context),
     cards: [receptionCard(context), tvaCard(context), chevauxCard(context), malusCard(context)],
     fiscalContext: date ? `1re immatriculation ${date}` : "Date B non lue",

@@ -1,17 +1,22 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import styles from "./css/SortieCard.module.css";
 
 export type Reason = string | { text: string; alert?: boolean };
 
-export type SortieCardProps = {
-  id?: string;
+export type Tone = "ok" | "attention" | "estimate";
+
+export type Sortie = {
   label: string;
   status: string;
-  tone?: "ok" | "attention" | "estimate";
-  value: ReactNode;
-  detail?: ReactNode;
-  verdict?: ReactNode;
+  tone?: Tone;
+  value: string;
+  detail?: string;
+  verdict?: string;
   reasons?: Reason[];
+};
+
+export type SortieCardProps = Sortie & {
+  id?: string;
   className?: string;
   style?: CSSProperties;
 };

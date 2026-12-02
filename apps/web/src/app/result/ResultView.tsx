@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { flyTo, loadResult } from "@/components/stage/routeFlight";
+import { flyTo } from "@/components/stage/routeFlight";
 import ExportButton from "./ExportButton";
-import { conformResult } from "./wording";
+import { loadScan } from "./store";
+import { presentScan, type Result } from "./wording";
 import SortieCard from "@/components/SortieCard";
 import cardStyles from "@/components/css/SortieCard.module.css";
 import styles from "./page.module.css";
@@ -28,7 +29,7 @@ function CheckIcon() {
 
 export default function ResultView() {
   const router = useRouter();
-  const [view, setView] = useState<ReturnType<typeof conformResult> | null>();
+  const [view, setView] = useState<Result | null>();
 
   const flyHome = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -39,8 +40,8 @@ export default function ResultView() {
   // Avant le paint : pas de frame blanche entre le push et la lecture du sessionStorage.
   useLayoutEffect(() => {
     try {
-      const payload = loadResult();
-      setView(payload ? conformResult(payload) : null);
+      const scan = loadScan();
+      setView(scan ? presentScan(scan.certificate, scan.bilan) : null);
     } catch {
       setView(null);
     }
@@ -70,7 +71,7 @@ export default function ResultView() {
           <h1>{view ? "Votre certificat a été analysé." : "Aucun certificat analysé."}</h1>
           <p>
             {view
-              ? view.readAt
+              ? "Lecture terminée."
               : "Déposez un certificat d'immatriculation depuis l’accueil pour afficher un résultat."}
           </p>
         </div>
@@ -93,15 +94,9 @@ export default function ResultView() {
               {view.cards.map((card, index) => (
                 <SortieCard
                   key={card.label}
+                  {...card}
                   className={styles.deposit}
                   style={{ animationDelay: `${0.5 + index * 0.11}s` }}
-                  label={card.label}
-                  status={card.status}
-                  tone={card.tone || (card.warn ? "attention" : "ok")}
-                  value={card.value}
-                  detail={card.detail}
-                  verdict={card.verdict}
-                  reasons={card.reasons}
                 />
               ))}
             </div>

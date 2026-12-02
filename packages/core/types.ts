@@ -47,5 +47,7 @@ type Bilan = {
     explain : Explain
 }
 
-export type { CarCertificate, DrealStatus, Bilan, Fiscale, Malus, TVA, Chevaux, Explain }
+
+
+export type { CarCertificate, DrealStatus, Bilan, Fiscale, Malus, TVA, Chevaux, Explain}
 
