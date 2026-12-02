@@ -7,7 +7,7 @@ import SortieCard from "@/components/SortieCard";
 import cardStyles from "@/components/css/SortieCard.module.css";
 import styles from "./page.module.css";
 
-const INPUT_ID = "carte-grise";
+const INPUT_ID = "certificat";
 
 const ANSWERS = [
   {
@@ -291,30 +291,30 @@ export default function Home() {
       <header className={styles.hero}>
         <h1 className={styles.title}>L&apos;ANTS en moins de dix secondes.</h1>
         <p className={styles.lead}>
-          Immatis simule l&apos;instruction de votre dossier à partir de la carte grise
-          étrangère, avant que vous n&apos;achetiez le véhicule
+          Immatis simule l&apos;instruction de votre dossier à partir du certificat
+          d&apos;immatriculation étranger, avant que vous n&apos;achetiez le véhicule
         </p>
       </header>
 
       <section id="depot" className={styles.upload}>
         <Scan
           inputId={INPUT_ID}
-          formats="Carte grise allemande, belge ou néerlandaise · jusqu'à 3 volets · PDF, JPG ou PNG"
+          formats="Certificat d'immatriculation allemand, belge ou néerlandais · jusqu'à 3 volets · PDF, JPG ou PNG"
         />
       </section>
 
       <section id="comment-ca-marche" className={styles.bloc}>
         <h2 className={styles.heading}>Comment ça marche ?</h2>
         <p className={styles.text}>
-          La carte grise étrangère contient déjà la réponse. L&apos;administration française la
-          lira champ par champ pour décider du sort de votre dossier. Immatis fait la même
-          lecture, avant que vous n&apos;ayez versé un euro.
+          Le certificat d&apos;immatriculation étranger contient déjà la réponse.
+          L&apos;administration française le lira champ par champ pour décider du sort de votre
+          dossier. Immatis fait la même lecture, avant que vous n&apos;ayez versé un euro.
         </p>
       </section>
 
       <section className={styles.steps}>
         <StepBloc tone="neutral" scene="drop" title="1 Déposez la photo">
-          La carte grise que le vendeur vous a envoyée suffit. Rien à saisir.
+          Le certificat d&apos;immatriculation que le vendeur vous a envoyé suffit. Rien à saisir.
         </StepBloc>
         <StepBloc tone="lime" scene="scan" title="2 Immatis lit le document">
           Les champs harmonisés sont extraits un par un, puis passés dans les règles françaises.
@@ -429,7 +429,7 @@ export default function Home() {
           </div>
           <DepositButton className={styles.deposit} inputId={INPUT_ID}>
             <UploadIcon />
-            Déposer la carte grise
+            Déposer le certificat
           </DepositButton>
         </div>
       </section>
