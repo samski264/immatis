@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
+import Navbar, { type NavLink } from "@/components/Navbar";
 import styles from "@/app/blog/blog.module.css";
 
-const NAV = [
+const NAV: NavLink[] = [
   ["Comment ça marche", "/#comment-ca-marche"],
   ["Guide de l'import", "/blog"],
 ];
@@ -40,7 +40,7 @@ export function Chevron() {
   );
 }
 
-export function Crumb({ items }) {
+export function Crumb({ items }: { items: { label: string; href?: string }[] }) {
   return (
     <nav className={styles.crumb} aria-label="Fil d'Ariane">
       {items.map((item, index) => {
@@ -142,7 +142,7 @@ export function DepositLink() {
           strokeLinecap="round"
         />
       </svg>
-      Déposer la carte grise
+      Déposer le certificat
     </Link>
   );
 }

@@ -217,6 +217,12 @@
   padding: 0 var(--s-39) var(--s-81);
 }
 
+.grid[data-filter="rti-avdt"] > :not([data-dossier="rti-avdt"]),
+.grid[data-filter="malus"] > :not([data-dossier="malus"]),
+.grid[data-filter="tva"] > :not([data-dossier="tva"]) {
+  display: none;
+}
+
 .card {
   display: flex;
   flex-direction: column;

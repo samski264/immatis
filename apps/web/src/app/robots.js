@@ -1,4 +1,4 @@
-import { SITE } from "@/lib/site";
+const SITE = "https://www.immatis.com";
 
 export default function robots() {
   return {

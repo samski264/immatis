@@ -1,38 +1,15 @@
-import { articleIndex } from "@/lib/articles";
-import { blogIndex } from "@/lib/blog";
-import { SITE } from "@/lib/site";
-
-function entry(path, { updated, changeFrequency, priority }) {
-  return {
-    url: path === "/" ? `${SITE}/` : `${SITE}${path}`,
-    ...(updated ? { lastModified: updated } : {}),
-    changeFrequency,
-    priority,
-  };
-}
+const SITE = "https://www.immatis.com";
 
 export default function sitemap() {
-  const pages = [
-    entry("/", { changeFrequency: "weekly", priority: 1 }),
-    entry("/blog", { changeFrequency: "weekly", priority: 0.7 }),
+  return [
+    { url: `${SITE}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE}/blog`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE}/blog/rti-avdt`, changeFrequency: "monthly", priority: 0.6 },
+    {
+      url: `${SITE}/blog/rti-avdt/pourquoi-mon-dossier-part-en-rti`,
+      lastModified: "2026-10-14",
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
   ];
-
-  const silos = articleIndex().map(({ path, updated }) => {
-    const depth = path.split("/").filter(Boolean).length;
-    return entry(path, {
-      updated,
-      changeFrequency: "monthly",
-      priority: depth === 1 ? 0.8 : 0.6,
-    });
-  });
-
-  const blog = blogIndex().map(({ path, updated }) =>
-    entry(path, {
-      updated,
-      changeFrequency: "monthly",
-      priority: updated ? 0.5 : 0.6,
-    }),
-  );
-
-  return [...pages, ...silos, ...blog];
 }

@@ -47,8 +47,7 @@ If `B` is missing: neither VAT nor malus. Only fiscal horsepower is returned if 
 - `/result`: assessment read from `sessionStorage`, one fixed explanation per verdict
   (`result/wording.js`), print export.
 - `/example`: synthetic certificate for testing without a document.
-- `/homologation`, `/taxes`, `/papiers`: Markdown articles from `public/articles`, rendered
-  statically by silo (`[silo]/[[...rest]]`).
+- `/blog`: every page, index included, is a server-rendered file under `app/blog` with its text written in the page. No slug is generated: one folder, one URL.
 
 ### Canvas
 
@@ -73,7 +72,7 @@ npm workspaces monorepo.
 ```
 packages/core   types, Zod schema, rules, JSON rate tables, tests
 apps/api        Hono — POST /scans, Gemini extraction
-apps/web        Next.js — site, result, articles, canvas
+apps/web        Next.js — site, result, blog, canvas
 design/         .pen mockup, shader
 ```
 
