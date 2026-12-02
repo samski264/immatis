@@ -1,8 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { stepTune } from "@/lib/stepTune";
-import { createContactSim } from "@/lib/particleContact";
+import { createContactSim } from "./particleContact";
+
+export const stepTune = {
+  step: 4,
+  point: 2.2,
+  speed: 1,
+  cutoff: 0.08,
+  reach: 220,
+  core: 14,
+  rippleFreq: 0.62,
+  rippleSpeed: 19,
+  rippleAmp: 0,
+  swirl: 13.9,
+  grow: 0.28,
+  decay: 0.85,
+};
 
 const STEP = 1.5;
 // Même réponse au pointeur que la bande du haut : rayon 90 px, montée rapide, retour plus lent.

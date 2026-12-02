@@ -3,9 +3,7 @@
 // Le paysage voyage pendant le scan, pas après. Il décolle au dépôt du fichier
 // et se pose dès que le certificat et le bilan sont là.
 
-import { gpsTune } from "@/lib/gpsTune";
-
-export const LEAVE_MS = 280;
+const LEAVE_MS = 280;
 
 const listeners = new Set();
 const readingListeners = new Set();
@@ -28,15 +26,15 @@ export function onReset(listener) {
   return () => resetListeners.delete(listener);
 }
 
-export function depart(path) {
-  listeners.forEach((listener) => listener(path));
+function depart(path, options) {
+  listeners.forEach((listener) => listener(path, options));
 }
 
-export function beginReading() {
+function beginReading() {
   readingListeners.forEach((listener) => listener(true));
 }
 
-export function endReading() {
+function endReading() {
   readingListeners.forEach((listener) => listener(false));
 }
 
@@ -70,9 +68,9 @@ export function registerCruise(finish) {
 
 const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function startProcessing() {
+export function startProcessing(options) {
   if (reduceMotion()) beginReading();
-  else depart("/result");
+  else depart("/result", options);
 }
 
 export function completeProcessing(router) {
@@ -91,7 +89,6 @@ export function abortProcessing() {
 }
 
 export function flyTo(router, path) {
-  if (gpsTune.permanent) return;
   if (pending) return;
   pending = true;
   const reduce = reduceMotion();
@@ -101,4 +98,16 @@ export function flyTo(router, path) {
     pending = false;
     router.push(path);
   }, wait);
+}
+
+const RESULT_KEY = "immatis.result";
+
+export function saveResult(payload) {
+  sessionStorage.setItem(RESULT_KEY, JSON.stringify(payload));
+}
+
+export function loadResult() {
+  const raw = sessionStorage.getItem(RESULT_KEY);
+  if (!raw) return null;
+  return JSON.parse(raw);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import styles from "./css/ParticleScene.module.css";
+import styles from "./ParticleScene.module.css";
 import {
   DEFAULT_GRADE,
   DISCARD_FS,
@@ -14,10 +14,10 @@ import {
   createVBO,
   monoPalette,
   setGradeUniforms,
-} from "./lib/particles";
-import { SCENES } from "./lib/stepScenes";
+} from "../stage/particles";
+import { SCENES } from "./stepScenes";
 
-// Scène animée (lib/stepScenes) rendue avec le même système de particules tramées que la
+// Scène animée (stepScenes) rendue avec le même système de particules tramées que la
 // bande de paysages (LandscapeStrip), en monochrome : la scène est dessinée chaque image en
 // niveaux de gris dans un canvas 2D à la résolution de la grille, envoyée en texture, et
 // chaque particule lit sa cellule. Rampe de `ink` (encre) vers `background` (fond) indexée par

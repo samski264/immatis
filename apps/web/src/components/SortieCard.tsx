@@ -1,4 +1,20 @@
+import type { CSSProperties, ReactNode } from "react";
 import styles from "./css/SortieCard.module.css";
+
+export type Reason = string | { text: string; alert?: boolean };
+
+export type SortieCardProps = {
+  id?: string;
+  label: string;
+  status: string;
+  tone?: "ok" | "attention" | "estimate";
+  value: ReactNode;
+  detail?: ReactNode;
+  verdict?: ReactNode;
+  reasons?: Reason[];
+  className?: string;
+  style?: CSSProperties;
+};
 
 function CheckIcon() {
   return (
@@ -30,7 +46,7 @@ export default function SortieCard({
   reasons = [],
   className,
   style,
-}) {
+}: SortieCardProps) {
   const toneClass = tone === "attention" ? styles.attention : tone === "estimate" ? styles.estimate : styles.ok;
 
   return (

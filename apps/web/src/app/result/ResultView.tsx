@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { flyTo } from "@/lib/routeFlight";
-import { loadResult } from "@/lib/scanResult";
+import { flyTo, loadResult } from "@/components/stage/routeFlight";
 import ExportButton from "./ExportButton";
 import { conformResult } from "./wording";
 import SortieCard from "@/components/SortieCard";
@@ -29,9 +28,9 @@ function CheckIcon() {
 
 export default function ResultView() {
   const router = useRouter();
-  const [view, setView] = useState(undefined);
+  const [view, setView] = useState<ReturnType<typeof conformResult> | null>();
 
-  const flyHome = (event) => {
+  const flyHome = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     flyTo(router, "/");
@@ -72,7 +71,7 @@ export default function ResultView() {
           <p>
             {view
               ? view.readAt
-              : "Déposez une carte grise depuis l’accueil pour afficher un résultat."}
+              : "Déposez un certificat d'immatriculation depuis l’accueil pour afficher un résultat."}
           </p>
         </div>
       </header>

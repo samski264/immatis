@@ -3,18 +3,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import LandscapeStrip from "./LandscapeStrip";
-import { clearCruise, onDepart, onReset, registerCruise } from "@/lib/routeFlight";
-import { gpsTune, onTune } from "@/lib/gpsTune";
-import styles from "./css/RouteStage.module.css";
+import { clearCruise, onDepart, onReset, registerCruise } from "./routeFlight";
+import styles from "./RouteStage.module.css";
+
+// Accélération du défilement pendant le vol vers /result.
+const FLIGHT_RUSH = 1.1;
 
 // Une seule scène WebGL pour / et /result. La remonter dans le layout évite le flash :
 // router.push ne démonte plus le canvas (pas de second chargement des tuiles), et /result
 // n'a pas de loading.js — le segment statique préfetché s'échange dans le même commit.
 // Le vol vers le résultat démarre avec le scan et reste en croisière jusqu'à la réponse.
 // Pendant le vol, LandscapeStrip lit `motion` (pitch + accélération du défilement).
+// À l'arrivée, la scène plein écran de la croisière reste le fond de /result.
 
 const HOME = { key: "home", top: 325, height: 413, opacity: 1 };
-const RESULT = { key: "result", top: 0, height: 616, opacity: 0.28 };
+const RESULT = { key: "result", top: 0, height: 616, opacity: 1 };
 const QUIET = { key: "quiet", top: 0, height: 0, opacity: 0 };
 
 const frameFor = (path) => {
@@ -57,8 +60,6 @@ const pinFull = (el) => {
   el.style.right = "0px";
   el.style.bottom = "auto";
   el.style.width = "100%";
-  el.style.maxWidth = "none";
-  el.style.margin = "0px";
   el.style.opacity = "1";
   el.style.top = "0px";
   el.style.height = "100vh";
@@ -72,8 +73,6 @@ const unpinFull = (el) => {
   el.style.right = "";
   el.style.bottom = "";
   el.style.width = "";
-  el.style.maxWidth = "";
-  el.style.margin = "";
 };
 
 const fullHeight = () => {
@@ -103,11 +102,10 @@ export default function RouteStage() {
   const poseRef = useRef(frameFor(pathname));
   const flightRef = useRef(null);
   const [pose, setPose] = useState(poseRef.current);
-  const [, setTuneRev] = useState(0);
   const motion = useRef({
     flight: 0,
     rush: 1,
-    gps: 0,
+    gps: frameFor(pathname).key === "result" ? 1 : 0,
     detail: false,
     interactive: pathname === "/",
     target: null,
@@ -116,7 +114,7 @@ export default function RouteStage() {
   });
   const goRef = useRef(null);
 
-  goRef.current = (to, snap = false) => {
+  goRef.current = (to, snap = false, options) => {
     const el = stageRef.current;
     if (!el) return;
     if (!snap && flightRef.current?.to.key === to.key) return;
@@ -133,18 +131,23 @@ export default function RouteStage() {
       flightRef.current = null;
       poseRef.current = to;
       setPose(to);
-      setExpanded(false);
+      setExpanded(to.key === "result");
       motion.current.flight = 0;
       motion.current.rush = 1;
-      motion.current.gps = 0;
+      motion.current.gps = to.key === "result" ? 1 : 0;
       motion.current.detail = false;
-      unpinFull(el);
-      el.style.top = "";
-      el.style.height = "";
       el.style.transition = "";
       el.style.opacity = "";
-      el.className = `${styles.stage} ${place}`;
-      motion.current.target = measure(to.key === "quiet" ? HOME : to);
+      if (to.key === "result") {
+        pinFull(el);
+        el.className = `${styles.stage} ${styles.full}`;
+      } else {
+        unpinFull(el);
+        el.style.top = "";
+        el.style.height = "";
+        el.className = `${styles.stage} ${place}`;
+        motion.current.target = measure(to.key === "quiet" ? HOME : to);
+      }
       return;
     }
 
@@ -153,9 +156,10 @@ export default function RouteStage() {
     const fromH = fromRect.height;
     const raw = el.style.opacity || getComputedStyle(el).opacity;
     const fromOpacity = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : to.opacity;
+    const fromGps = motion.current.gps;
     const dest = measure(to.key === "quiet" ? HOME : to);
-    // Grille reconstruite pendant que la bande est estompée : au décollage vers
-    // l'accueil, à l'approche du résultat.
+    // Grille reconstruite au décollage vers l'accueil. Le résultat garde la grille
+    // de la croisière : la scène plein écran devient le fond de la page.
     let armed = false;
     const arm = () => {
       if (armed) return;
@@ -185,24 +189,32 @@ export default function RouteStage() {
       const dockT = toResult && t > 0.9 ? (t - 0.9) / 0.1 : toResult ? 0 : t;
       const dock = toResult ? easeInOut(Math.min(1, dockT)) : easeInOut(t);
       motion.current.flight = 0;
-      motion.current.rush = done || !toResult ? 1 : gpsTune.rush;
-      motion.current.gps = done || !toResult ? 0 : intoEased * (1 - dock);
-      if (!armed && (done || (toResult ? dockT > 0 : true))) arm();
+      motion.current.rush = done || !toResult ? 1 : FLIGHT_RUSH;
+      motion.current.gps = toResult ? intoEased : fromGps * (1 - (done ? 1 : dock));
+      if (!toResult && !armed) arm();
       if (done) {
         poseRef.current = to;
-        unpinFull(el);
-        el.style.top = "";
-        el.style.height = "";
         el.style.transition = "";
         el.style.opacity = "";
-        el.className = `${styles.stage} ${place}`;
         flightRef.current = null;
         motion.current.detail = false;
-        motion.current.target = { w: dest.w, h: dest.h };
-        if (toResult) setExpanded(false);
+        if (toResult) {
+          motion.current.gps = 1;
+          motion.current.rush = 1;
+          pinFull(el);
+          el.className = `${styles.stage} ${styles.full}`;
+        } else {
+          unpinFull(el);
+          el.style.top = "";
+          el.style.height = "";
+          el.className = `${styles.stage} ${place}`;
+          motion.current.gps = 0;
+          motion.current.target = { w: dest.w, h: dest.h };
+          setExpanded(false);
+        }
         return true;
       }
-      if (toResult && dock === 0) {
+      if (toResult) {
         pinFull(el);
         return false;
       }
@@ -214,6 +226,9 @@ export default function RouteStage() {
     };
 
     const t0 = performance.now();
+    // Le vrai scan croise 13,5 s puis se pose en 1,5 s. L'exemple ouvre la page au bout de `flightMs`.
+    const cruiseMs = options?.flightMs ?? FLIGHT_MS * DOCK_AT;
+    const dockMs = options?.flightMs != null ? 0 : DOCK_MS;
     const flight = {
       to,
       raf: 0,
@@ -237,14 +252,14 @@ export default function RouteStage() {
         return;
       }
       if (flight.phase === "fly") {
-        const t = Math.min(DOCK_AT, (now - t0) / FLIGHT_MS);
+        const t = Math.min(DOCK_AT, ((now - t0) / cruiseMs) * DOCK_AT);
         apply(t);
         if (t >= DOCK_AT) flight.phase = flight.landCallback ? "dock" : "hold";
         if (flight.phase === "dock") flight.dockFrom = now;
         if (flight.phase === "hold") return;
       }
       if (flight.phase === "dock") {
-        const p = Math.min(1, (now - flight.dockFrom) / DOCK_MS);
+        const p = dockMs <= 0 ? 1 : Math.min(1, (now - flight.dockFrom) / dockMs);
         if (apply(DOCK_AT + p * 0.1)) {
           const done = flight.landCallback;
           flight.landCallback = null;
@@ -266,17 +281,14 @@ export default function RouteStage() {
     goRef.current(frameFor(pathname));
   }, [pathname, blog]);
 
-  useLayoutEffect(() => onDepart((path) => goRef.current(frameFor(path))), []);
+  useLayoutEffect(() => onDepart((path, options) => goRef.current(frameFor(path), false, options)), []);
 
   useLayoutEffect(() => onReset(() => goRef.current(HOME, true)), []);
-
-  useEffect(() => onTune(() => setTuneRev((n) => n + 1)), []);
 
   const atResult = pose.key === "result";
   const quiet = pose.key === "quiet";
   const [expanded, setExpanded] = useState(false);
-  const hold = gpsTune.permanent;
-  const full = hold || expanded;
+  const full = expanded || atResult;
 
   useLayoutEffect(() => {
     motion.current.veil = !blog && !full && !atResult && !quiet ? 1 : 0;

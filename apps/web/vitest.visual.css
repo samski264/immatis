@@ -1,0 +1,24 @@
+/* next/font n'existe pas hors de Next : on redéclare les polices du site pour les captures. */
+
+@font-face {
+  font-family: "Aquawax";
+  src: url("./src/fonts/aquawaxfx-extralight.otf");
+  font-weight: 200;
+}
+
+@font-face {
+  font-family: "Aquawax";
+  src: url("./src/fonts/aquawaxfx-medium.otf");
+  font-weight: 500;
+}
+
+@font-face {
+  font-family: "Parabole";
+  src: url("./src/fonts/parabole-variabletext.woff2");
+  font-weight: 64 116;
+}
+
+:root {
+  --font-aquawax: "Aquawax";
+  --font-parabole: "Parabole";
+}

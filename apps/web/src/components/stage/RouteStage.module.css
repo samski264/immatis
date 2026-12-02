@@ -4,8 +4,6 @@
   left: 0;
   right: 0;
   width: 100%;
-  max-width: 1728px;
-  margin-inline: auto;
   pointer-events: none;
   overflow: visible;
 }
@@ -24,8 +22,6 @@
   left: 0;
   right: 0;
   width: 100%;
-  max-width: none;
-  margin: 0;
   opacity: 1;
   /* 100dvh s'arrête aux barres. Le surplus de 100lvh déborde autant
      au-dessus qu'en dessous, pour passer sous l'interface Safari. */
@@ -36,9 +32,16 @@
 }
 
 .result {
+  position: fixed;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  opacity: 1;
   top: 0;
-  height: clamp(180px, calc(180px + (100vw - 390px) * 436 / 1338), 616px);
-  opacity: 0.28;
+  height: 100vh;
+  top: calc(100dvh - 100lvh);
+  height: calc(200lvh - 100dvh);
 }
 
 .quiet {

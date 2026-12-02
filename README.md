@@ -52,16 +52,16 @@ If `B` is missing: neither VAT nor malus. Only fiscal horsepower is returned if 
 
 ### Canvas
 
-A single WebGL2 particle system (`components/lib/particles.js`,
+A single WebGL2 particle system (`components/stage/particles.js`,
 `design/shaders/particles.glsl`): a grid of dithered ASCII glyphs, a pointer that enlarges
 particles via transform feedback, no displacement.
 
 - **LandscapeStrip**: landscapes sampled as particles, looping scroll, a winding road
   (Catmull-Rom spline stored as a texture) followed by an arrow.
-- **ParticleScene**: the step scenes (`lib/stepScenes.js`) are drawn in grayscale on a 2D
+- **ParticleScene**: the step scenes (`components/steps/stepScenes.js`) are drawn in grayscale on a 2D
   canvas at grid resolution, sent as a texture, rendered in ink-on-background monochrome.
   Rendering is cut off when off screen.
-- **Flight** (`lib/routeFlight.js`): the landscape takes off on upload, travels during the
+- **Flight** (`components/stage/routeFlight.js`): the landscape takes off on upload, travels during the
   scan (phases `upload` then `analyse`, timed to the SSE events), lands once `certificate`
   and `bilan` have arrived, then `/result` opens. `prefers-reduced-motion` disables the
   flight.

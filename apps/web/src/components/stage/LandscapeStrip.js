@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gpsTune } from "@/lib/gpsTune";
-import { stepTune } from "@/lib/stepTune";
-import styles from "./css/LandscapeStrip.module.css";
+import { stepTune } from "../steps/StepParticles";
+import styles from "./LandscapeStrip.module.css";
 import {
   DEFAULT_GRADE,
   DISCARD_FS,
@@ -19,7 +18,7 @@ import {
   sampleColors,
   setGradeUniforms,
   shuffledAssignment,
-} from "./lib/particles";
+} from "./particles";
 
 const SETTINGS = {
   ...DEFAULT_GRADE,
@@ -33,6 +32,18 @@ const SETTINGS = {
 };
 
 const ASCII_AUTO_CELL = 10; // pas par défaut en mode ASCII quand `cell` est auto
+
+// Caméra de la vue GPS, lue par le shader à chaque frame.
+const gpsTune = {
+  horizon: 0,
+  back: 0.55,
+  anchor: 0.54,
+  fill: 0.39,
+  relief: 0.43,
+  riseStart: 0,
+  riseEnd: 0.41,
+  near: 1.5,
+};
 
 // Référence caméra, pas la hauteur affichée de la bande (elle suit le dépôt).
 // 200 px à 390 de large, 413 px à 1728, linéaire entre les deux.
@@ -1170,21 +1181,6 @@ export default function LandscapeStrip({ motion }) {
     const frame = (now) => {
       raf = requestAnimationFrame(frame);
       const live = motionRef.current?.current;
-      if (gpsTune.permanent && live) {
-        live.gps = gpsTune.gps;
-        live.rush = gpsTune.rush;
-        live.flight = 0;
-        live.detail = gpsTune.dense;
-        live.interactive = gpsTune.gps < 0.04;
-        live.held = true;
-      } else if (live?.held) {
-        live.gps = 0;
-        live.rush = 1;
-        live.flight = 0;
-        live.detail = false;
-        live.interactive = true;
-        live.held = false;
-      }
       if (live?.target && images) {
         const target = live.target;
         live.target = null;

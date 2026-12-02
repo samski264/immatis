@@ -2,11 +2,24 @@
 
 import { useLayoutEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { onScanStatus, setScanStatus } from "@/lib/routeFlight";
-import { SCAN_PHASE } from "@/lib/scanPhase";
+import { onScanStatus, setScanStatus } from "@/components/stage/routeFlight";
 import styles from "./css/ScanStatus.module.css";
 
-function Mark({ status }) {
+// Les deux temps lisibles pendant le vol, calés sur les événements SSE.
+export const SCAN_PHASE = {
+  upload: {
+    title: "Upload OK",
+    detail: "Le document est reçu.",
+  },
+  analyse: {
+    title: "Analyse en cours",
+    detail: "Les champs sont extraits un par un.",
+  },
+};
+
+export type ScanPhase = keyof typeof SCAN_PHASE;
+
+function Mark({ status }: { status: ScanPhase }) {
   if (status === "analyse") return <span className={styles.dot} aria-hidden="true" />;
   return (
     <svg className={styles.mark} viewBox="0 0 16 16" aria-hidden="true">
@@ -24,16 +37,21 @@ function Mark({ status }) {
 
 export default function ScanStatus() {
   const pathname = usePathname();
-  const [status, setStatus] = useState(null);
+  const [status, setStatus] = useState<ScanPhase | null>(null);
 
-  useLayoutEffect(() => onScanStatus(setStatus), []);
+  useLayoutEffect(() => {
+    const unsubscribe = onScanStatus(setStatus);
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   useLayoutEffect(() => {
     if (pathname === "/result") setScanStatus(null);
   }, [pathname]);
 
-  const copy = SCAN_PHASE[status];
-  const show = Boolean(copy) && pathname !== "/result";
+  const copy = status ? SCAN_PHASE[status] : null;
+  const show = status !== null && copy !== null && pathname !== "/result";
 
   return (
     <div className={show ? styles.anchor : styles.rest} role="status" aria-live="polite">

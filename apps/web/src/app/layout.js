@@ -1,12 +1,12 @@
 import { Analytics } from "@vercel/analytics/next";
-import RouteStage from "@/components/RouteStage";
+import RouteStage from "@/components/stage/RouteStage";
 import ScanStatus from "@/components/ScanStatus";
 import WebMcp from "@/components/WebMcp";
-import { guideIndex } from "@/lib/articles";
 import { aquawax, parabole } from "./fonts";
 import "./globals.css";
 
 export const metadata = {
+  metadataBase: new URL("https://www.immatis.com"),
   title: "Immatis — L'ANTS en moins de dix secondes",
   description:
     "Immatis simule l'instruction de votre dossier d'immatriculation à partir de la carte grise étrangère, avant que vous n'achetiez le véhicule.",
@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
         <RouteStage />
         <ScanStatus />
         {children}
-        <WebMcp guides={guideIndex()} />
+        <WebMcp />
         <Analytics />
       </body>
     </html>

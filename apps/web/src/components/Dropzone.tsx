@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { SCAN_PHASE } from "@/lib/scanPhase";
+import { useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { SCAN_PHASE, type ScanPhase } from "./ScanStatus";
 import styles from "./css/Dropzone.module.css";
 
 // Référentiels en pied de zone (Pencil BKxyX).
@@ -57,13 +57,22 @@ export default function Dropzone({
   maxFiles = 3,
   inputId,
   formats = DEFAULT_FORMATS,
+}: {
+  className?: string;
+  onFiles?: (files: File[]) => void;
+  onExample?: () => void;
+  reading?: boolean;
+  phase?: ScanPhase | null;
+  maxFiles?: number;
+  inputId?: string;
+  formats?: string;
 }) {
-  const inputRef = useRef(null);
-  const [files, setFiles] = useState([]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
 
-  const accept = (list) => {
-    if (reading) return;
+  const accept = (list: FileList | null) => {
+    if (reading || !list) return;
     const next = Array.from(list)
       .filter((f) => f.type.startsWith("image/") || f.type === "application/pdf")
       .slice(0, maxFiles);
@@ -72,13 +81,13 @@ export default function Dropzone({
     onFiles?.(next);
   };
 
-  const onDrop = (e) => {
+  const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
     accept(e.dataTransfer.files);
   };
 
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       inputRef.current?.click();
@@ -86,7 +95,7 @@ export default function Dropzone({
   };
 
   const idle = !reading && !files.length;
-  const phaseCopy = SCAN_PHASE[phase];
+  const phaseCopy = phase ? SCAN_PHASE[phase] : null;
   const title = phaseCopy
     ? phaseCopy.title
     : reading
@@ -95,7 +104,7 @@ export default function Dropzone({
         ? `${files.length} fichiers sélectionnés`
         : files.length
           ? "1 fichier sélectionné"
-          : "Déposez la carte grise";
+          : "Déposez le certificat d'immatriculation";
   const subtitle = phaseCopy
     ? phaseCopy.detail
     : reading
@@ -174,7 +183,7 @@ export default function Dropzone({
         }}
       >
         <PlayIcon />
-        Essayer avec une carte grise d&apos;exemple
+        Essayer avec un certificat d&apos;exemple
       </button>
     </div>
   );

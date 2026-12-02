@@ -3,13 +3,77 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EventSourceParserStream } from "eventsource-parser/stream";
-import { abortProcessing, completeProcessing, setScanStatus, startProcessing } from "@/lib/routeFlight";
-import { saveResult } from "@/lib/scanResult";
-import { scanTools } from "@/lib/scanTools";
-import { registerTools } from "@/lib/webmcp";
+import { abortProcessing, completeProcessing, saveResult, setScanStatus, startProcessing } from "@/components/stage/routeFlight";
 import Dropzone from "./Dropzone";
+import { registerTools, text } from "./WebMcp";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+
+const MIME_TYPES = ["image/jpeg", "image/png", "application/pdf"];
+const MAX_FILES = 3;
+
+function fileFromBase64({ data, mimeType, name }, index) {
+  const bytes = Uint8Array.from(atob(data.replace(/^data:[^,]*,/, "")), (char) => char.charCodeAt(0));
+  const extension = mimeType === "application/pdf" ? "pdf" : mimeType.split("/")[1];
+  return new File([bytes], name || `volet-${index + 1}.${extension}`, { type: mimeType });
+}
+
+const reply = (outcome) =>
+  outcome.error ? text(`Lecture impossible : ${outcome.error}`) : text(JSON.stringify(outcome.payload));
+
+// `scan`, `example` et `awaitDeposit` résolvent tous en { payload } ou { error }.
+function scanTools({ scan, example, awaitDeposit }) {
+  return [
+    {
+      name: "scan_carte_grise",
+      description:
+        "Lit une carte grise allemande, belge ou néerlandaise (1 à 3 volets) et simule l'instruction du dossier d'immatriculation en France : voie d'homologation (aucune, AVDT ou RTI), coût de la carte grise, malus. Passer les fichiers en base64. Sans fichier, la page invite l'utilisateur à déposer sa carte grise et l'outil attend ce dépôt. Renvoie le certificat lu et le bilan en JSON ; la page affiche ensuite le résultat.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          files: {
+            type: "array",
+            maxItems: MAX_FILES,
+            description: "Volets de la carte grise. Omettre pour laisser l'utilisateur déposer le fichier lui-même.",
+            items: {
+              type: "object",
+              properties: {
+                data: {
+                  type: "string",
+                  contentEncoding: "base64",
+                  description: "Contenu du fichier en base64, avec ou sans préfixe data:.",
+                },
+                mimeType: { type: "string", enum: MIME_TYPES },
+                name: { type: "string", description: "Nom du fichier, facultatif." },
+              },
+              required: ["data", "mimeType"],
+            },
+          },
+        },
+      },
+      async execute({ files } = {}, options) {
+        if (!files?.length) return reply(await awaitDeposit(options?.signal));
+        if (files.some((file) => !MIME_TYPES.includes(file.mimeType))) {
+          return text(`Format refusé. Formats acceptés : ${MIME_TYPES.join(", ")}.`);
+        }
+        let decoded;
+        try {
+          decoded = files.slice(0, MAX_FILES).map(fileFromBase64);
+        } catch {
+          return text("Fichier illisible : le contenu n'est pas du base64 valide.");
+        }
+        return reply(await scan(decoded));
+      },
+    },
+    {
+      name: "scan_example",
+      description:
+        "Lance la lecture d'une carte grise d'exemple (Volkswagen Golf immatriculée en Allemagne) pour montrer ce qu'Immatis renvoie, sans fichier de l'utilisateur.",
+      inputSchema: { type: "object", properties: {} },
+      execute: async () => reply(await example()),
+    },
+  ];
+}
 
 function readEvent(event, data) {
   if (event !== "certificate" && event !== "bilan") return data;
@@ -18,6 +82,9 @@ function readEvent(event, data) {
 
 // L'upload SSE arrive dès que le fichier est reçu, bien avant la fin de l'OCR.
 const UPLOAD_BEAT_MS = 1200;
+
+// Le certificat d'exemple est déjà calculé : le vol n'attend pas les 15 s du vrai scan.
+const EXAMPLE_FLIGHT_MS = 1000;
 
 const DEPOSIT_WAIT_MS = 120_000;
 
@@ -149,7 +216,7 @@ export default function Scan({ inputId, formats }) {
     busy.current = true;
     setReading(true);
     stopPhase();
-    startProcessing();
+    startProcessing({ flightMs: EXAMPLE_FLIGHT_MS });
     let res;
     try {
       res = await fetch("/example");
@@ -184,7 +251,7 @@ export default function Scan({ inputId, formats }) {
         resolve(next);
       };
       const timer = window.setTimeout(
-        () => done({ error: "Aucune carte grise déposée par l'utilisateur." }),
+        () => done({ error: "Aucun certificat d'immatriculation déposé par l'utilisateur." }),
         DEPOSIT_WAIT_MS,
       );
       signal?.addEventListener("abort", () => done({ error: "Attente annulée." }));

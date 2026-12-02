@@ -5,12 +5,18 @@ import Image from "next/image";
 import Link from "next/link";
 import styles from "./css/Navbar.module.css";
 
-const LINKS = [
+export type NavLink = readonly [label: string, href: string];
+
+const LINKS: NavLink[] = [
   ["Comment ça marche", "#comment-ca-marche"],
   ["Guide de l'import", "/blog"],
 ];
 
-export default function Navbar({ links = LINKS }) {
+type NavbarProps = {
+  links?: readonly NavLink[];
+};
+
+export default function Navbar({ links = LINKS }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
 
@@ -25,7 +31,7 @@ export default function Navbar({ links = LINKS }) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
     const previous = document.body.style.overflow;
