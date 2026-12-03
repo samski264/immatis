@@ -274,7 +274,7 @@ export default function RouteStage() {
     if (toResult) registerCruise((done) => flight.finish(done));
   };
 
-  const blog = pathname.startsWith("/blog");
+  const blog = pathname.startsWith("/blog") || pathname.startsWith("/guide-import");
 
   useLayoutEffect(() => {
     if (blog) return;

@@ -5,7 +5,7 @@ import styles from "@/app/blog/blog.module.css";
 
 const NAV: NavLink[] = [
   ["Comment ça marche", "/#comment-ca-marche"],
-  ["Guide de l'import", "/blog"],
+  ["Guide de l'import", "/guide-import"],
 ];
 
 const PRODUCT = [

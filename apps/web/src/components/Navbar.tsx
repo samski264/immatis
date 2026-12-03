@@ -9,7 +9,7 @@ export type NavLink = readonly [label: string, href: string];
 
 const LINKS: NavLink[] = [
   ["Comment ça marche", "#comment-ca-marche"],
-  ["Guide de l'import", "/blog"],
+  ["Guide de l'import", "/guide-import"],
 ];
 
 type NavbarProps = {
